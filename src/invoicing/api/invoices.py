@@ -46,6 +46,15 @@ def list_invoices(user: User = Depends(login_required), db: Session = Depends(ge
     return db.query(Invoice).filter_by(org_id=user.org_id).order_by(Invoice.id).all()
 
 
+@router.get("/invoices/{invoice_id}", response_model=InvoiceOut)
+def get_invoice(invoice_id: str, user: User = Depends(login_required), db: Session = Depends(get_db)):
+    # Scope by org as well as id: another organisation's invoice must look exactly like a missing one.
+    invoice = db.query(Invoice).filter_by(id=invoice_id, org_id=user.org_id).one_or_none()
+    if invoice is None:
+        raise HTTPException(404, "Invoice not found")
+    return invoice
+
+
 @router.patch("/invoices/{invoice_id}", response_model=InvoiceOut)
 def update_invoice(
     invoice_id: str,
